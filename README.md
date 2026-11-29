@@ -97,6 +97,8 @@ Every push to `main` (always through a pull request) runs `.github/workflows/ci.
 4. calls `GET /health` on both until each reports the new SHA (30 tries, 10 s apart), else fails;
 5. writes `ui/config.js` with the services' URLs and uploads `ui/` to the static website (the
    `$web` container of the storage account `hrahalieu2024ui`).
+6. checks the live UI: its `config.js` names this commit and both services, and each service's
+   CORS header allows the UI's address and nothing else (tried with `https://example.com`).
 
 Links to a green CD run on `main` and to a failed run that was fixed, with its cause, are in
 [docs/evidence/pipeline.md](docs/evidence/pipeline.md).

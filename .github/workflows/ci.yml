@@ -179,3 +179,25 @@ jobs:
           az storage blob upload-batch --account-name "$UI_STORAGE" --auth-mode key \
             -s ui -d '$web' --overwrite -o none
           echo "UI: $UI_ORIGIN"
+
+      # The health check proves the services run; this proves the browser can use them: the live
+      # page has this commit's config.js, and both services let that page (and no other) call them.
+      - name: Post-deploy UI check (config.js and CORS)
+        run: |
+          config=$(curl -fsS --max-time 30 "$UI_ORIGIN/config.js")
+          echo "$config"
+          for want in "$SHA" "$WORKOUTS_URL" "$RECORDS_URL"; do
+            echo "$config" | grep -qF "$want" || { echo "::error::$UI_ORIGIN/config.js lacks $want"; exit 1; }
+          done
+          allowed() {  # allowed <service url> <origin>: prints the CORS header the service sends back
+            curl -sS --max-time 90 -o /dev/null -D - -H "Origin: $2" "$1/health" \
+              | tr -d '\r' | grep -i '^access-control-allow-origin:' | cut -d' ' -f2
+          }
+          for url in "$WORKOUTS_URL" "$RECORDS_URL"; do
+            got=$(allowed "$url" "$UI_ORIGIN")
+            echo "$url allows $UI_ORIGIN -> '$got'"
+            [ "$got" = "$UI_ORIGIN" ] || { echo "::error::$url does not allow the UI's origin"; exit 1; }
+            got=$(allowed "$url" "https://example.com")
+            echo "$url allows https://example.com -> '$got'"
+            [ -z "$got" ] || { echo "::error::$url allows an origin other than the UI"; exit 1; }
+          done
