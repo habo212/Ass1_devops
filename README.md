@@ -98,6 +98,9 @@ Every push to `main` (always through a pull request) runs `.github/workflows/ci.
 5. writes `ui/config.js` with the services' URLs and uploads `ui/` to the static website (the
    `$web` container of the storage account `hrahalieu2024ui`).
 
+Links to a green CD run on `main` and to a failed run that was fixed, with its cause, are in
+[docs/evidence/pipeline.md](docs/evidence/pipeline.md).
+
 ### Initial setup (once), step by step
 
 Everything is created by `infra/azure-setup.sh`, which is safe to run again: each step skips or
